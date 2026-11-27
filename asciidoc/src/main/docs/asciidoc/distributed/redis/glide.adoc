@@ -16,6 +16,43 @@ To use the ``bucket4j-glide`` extension, add the following dependency:
 </dependency>
 ----
 
+The ``valkey-glide`` client is not pulled in transitively, because it ships a separate native jar for each platform.
+Add it yourself with the classifier for your platform, for example with the ``os-maven-plugin`` extension:
+[source, xml]
+----
+<build>
+    <extensions>
+        <extension>
+            <groupId>kr.motd.maven</groupId>
+            <artifactId>os-maven-plugin</artifactId>
+            <version>1.7.1</version>
+        </extension>
+    </extensions>
+</build>
+
+<dependency>
+    <groupId>io.valkey</groupId>
+    <artifactId>valkey-glide</artifactId>
+    <classifier>${os.detected.classifier}</classifier>
+    <version>${valkey-glide.version}</version>
+</dependency>
+----
+
+For Gradle, the ``com.google.osdetector`` plugin provides the same classifier:
+[source, groovy]
+----
+plugins {
+    id 'com.google.osdetector' version '1.7.3'
+}
+
+dependencies {
+    implementation "io.valkey:valkey-glide:${valkeyGlideVersion}:${osdetector.classifier}"
+}
+----
+
+You can also set the classifier explicitly, for example ``osx-aarch_64`` or ``linux-x86_64``.
+See the https://github.com/valkey-io/valkey-glide/tree/main/java[Valkey GLIDE Java documentation] for the full list of classifiers.
+
 ===== Example of Bucket instantiation via GlideBasedProxyManager
 [source, java]
 ----

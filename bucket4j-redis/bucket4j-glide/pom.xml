@@ -50,6 +50,7 @@
             <artifactId>valkey-glide</artifactId>
             <classifier>${os.detected.classifier}</classifier>
             <version>${glide.version}</version>
+            <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>io.lettuce</groupId>
