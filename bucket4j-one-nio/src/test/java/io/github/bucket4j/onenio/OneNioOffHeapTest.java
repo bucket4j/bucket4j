@@ -1,0 +1,81 @@
+package io.github.bucket4j.onenio;
+
+import io.github.bucket4j.BucketConfiguration;
+import one.nio.mem.OffheapBlobMap;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class OneNioOffHeapTest {
+    private final OffheapBlobMap map = new OffheapBlobMap(65536);
+    private final OneNioOffHeapProxyManager first = Bucket4jOneNio.builderFor(map).build();
+    private final OneNioOffHeapProxyManager second = Bucket4jOneNio.builderFor(map).build();
+    private final BucketConfiguration configuration = BucketConfiguration.builder()
+        .addLimit(limit -> limit.capacity(100).refillIntervally(100, Duration.ofDays(1))).build();
+
+    @AfterEach
+    void cleanup() {
+        map.clear();
+        map.close();
+    }
+
+    @Test
+    void sharedKeyCannotBeOverdrawn() throws Exception {
+        ExecutorService workers = Executors.newFixedThreadPool(8);
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<Boolean>> results = new ArrayList<>();
+        try {
+            for (int index = 0; index < 300; index++) {
+                OneNioOffHeapProxyManager manager = index % 2 == 0 ? first : second;
+                results.add(workers.submit(() -> {
+                    start.await();
+                    return manager.builder().build(new byte[]{1}, () -> configuration).tryConsume(1);
+                }));
+            }
+            start.countDown();
+            int consumed = 0;
+            for (Future<Boolean> result : results) {
+                if (result.get(10, TimeUnit.SECONDS)) {
+                    consumed++;
+                }
+            }
+            assertEquals(100, consumed);
+            assertEquals(1, map.getCount());
+        } finally {
+            workers.shutdownNow();
+            workers.awaitTermination(10, TimeUnit.SECONDS);
+        }
+    }
+
+    @Test
+    void corruptEntryRemainsRemovableAfterFailure() {
+        byte[] key = {1};
+        byte[] malformed = {0};
+        map.put(key, malformed);
+        assertThrows(RuntimeException.class, () -> first.getProxyConfiguration(key));
+        assertArrayEquals(malformed, map.get(key));
+        second.removeProxy(key);
+        assertTrue(first.getProxyConfiguration(key).isEmpty());
+        assertEquals(0, map.getCount());
+    }
+
+    @Test
+    void asyncRemovalOnlyAffectsTheSelectedKey() {
+        for (byte key : new byte[]{1, 2}) {
+            assertTrue(first.builder().build(new byte[]{key}, () -> configuration).tryConsume(1));
+        }
+        second.asAsync().removeProxy(new byte[]{1}).join();
+        assertTrue(first.getProxyConfiguration(new byte[]{1}).isEmpty());
+        assertEquals(99, second.builder().build(new byte[]{2}, () -> configuration).getAvailableTokens());
+    }
+}
