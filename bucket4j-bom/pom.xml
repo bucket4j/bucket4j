@@ -139,6 +139,11 @@
             </dependency>
             <dependency>
                 <groupId>com.bucket4j</groupId>
+                <artifactId>bucket4j_jdk17-one-nio</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.bucket4j</groupId>
                 <artifactId>bucket4j_jdk17-mongo-common</artifactId>
                 <version>${project.version}</version>
             </dependency>

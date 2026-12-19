@@ -1,7 +1,11 @@
 # Local off-heap buckets
 
-Add `com.bucket4j:bucket4j_jdk17-one-nio` at the same version as Core and provide
-`ru.odnoklassniki:one-nio:2.5.1` at runtime. Create a dedicated map for the lifetime
+Add `com.bucket4j:bucket4j_jdk17-one-nio` at the same version as Core.
+Declare `ru.odnoklassniki:one-nio:2.5.1` with Maven's default `compile` scope.
+The module marks one-nio as `provided`, and the example uses `OffheapBlobMap`
+at both compile time and runtime.
+
+Create a dedicated map for the lifetime
 of the application and share it across managers that should enforce the same limits.
 
 ```java

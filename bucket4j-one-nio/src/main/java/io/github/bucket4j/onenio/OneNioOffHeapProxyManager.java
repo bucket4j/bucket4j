@@ -72,12 +72,20 @@ public final class OneNioOffHeapProxyManager extends AbstractProxyManager<byte[]
 
     @Override
     protected <T> CompletableFuture<CommandResult<T>> executeAsync(byte[] key, Request<T> request) {
-        return CompletableFuture.completedFuture(execute(key, request));
+        try {
+            return CompletableFuture.completedFuture(execute(key, request));
+        } catch (RuntimeException failure) {
+            return CompletableFuture.failedFuture(failure);
+        }
     }
 
     @Override
     protected CompletableFuture<Void> removeAsync(byte[] key) {
-        removeProxy(key);
-        return CompletableFuture.completedFuture(null);
+        try {
+            removeProxy(key);
+            return CompletableFuture.completedFuture(null);
+        } catch (RuntimeException failure) {
+            return CompletableFuture.failedFuture(failure);
+        }
     }
 }

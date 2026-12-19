@@ -8,6 +8,8 @@ import org.junit.jupiter.api.Test;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -77,5 +79,40 @@ class OneNioOffHeapTest {
         second.asAsync().removeProxy(new byte[]{1}).join();
         assertTrue(first.getProxyConfiguration(new byte[]{1}).isEmpty());
         assertEquals(99, second.builder().build(new byte[]{2}, () -> configuration).getAvailableTokens());
+    }
+
+    @Test
+    void asyncConfigurationReadReportsCorruptStateThroughFuture() {
+        byte[] key = {1};
+        map.put(key, new byte[]{0});
+        CompletableFuture<?> read = first.asAsync().getProxyConfiguration(key);
+        assertThrows(CompletionException.class, read::join);
+    }
+
+    @Test
+    void asyncConsumptionReportsCorruptStateThroughFuture() {
+        byte[] key = {1};
+        map.put(key, new byte[]{0});
+        CompletableFuture<Boolean> consumption = first.asAsync().builder()
+            .build(key, () -> CompletableFuture.completedFuture(configuration)).tryConsume(1);
+        assertThrows(CompletionException.class, consumption::join);
+    }
+
+    @Test
+    void asyncRemovalPreservesFailureCause() {
+        IllegalStateException failure = new IllegalStateException("Removal failed");
+        OffheapBlobMap failingMap = new OffheapBlobMap(65536) {
+            @Override
+            public boolean remove(byte[] key) {
+                throw failure;
+            }
+        };
+        try {
+            CompletableFuture<Void> removal = Bucket4jOneNio.builderFor(failingMap).build()
+                .asAsync().removeProxy(new byte[]{1});
+            assertSame(failure, assertThrows(CompletionException.class, removal::join).getCause());
+        } finally {
+            failingMap.close();
+        }
     }
 }
