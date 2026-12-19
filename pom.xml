@@ -37,6 +37,7 @@
         <module>bucket4j-mssql</module>
         <module>bucket4j-db2</module>
         <module>bucket4j-caffeine</module>
+        <module>bucket4j-one-nio</module>
 <!--        <module>backward-compatibility-tests</module>-->
         <module>asciidoc</module>
         <module>bucket4j-mongodb</module>
