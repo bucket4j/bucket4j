@@ -123,7 +123,7 @@ Sometimes you are having deal with bucket per key scenarios but distributed sync
 | Back-end                      | Documentation link      |
 | :---                          | :---:                   |
 | ```Caffeine```                | [bucket4j-caffeine](https://github.com/bucket4j/bucket4j/blob/8.12/bucket4j-caffeine/src/main/java/io/github/bucket4j/caffeine/CaffeineProxyManager.java)      |
-| one-nio off-heap | [bucket4j-one-nio](bucket4j-one-nio/README.md) |
+| one-nio off-heap | [bucket4j-one-nio](https://github.com/bucket4j/bucket4j/blob/e9ceba8f5dcc2b8be82aef874158110d6c7263f2/bucket4j-one-nio/README.md) |
 
 ### Third-party integrations
 | Back-end                      |                               Project page                               |

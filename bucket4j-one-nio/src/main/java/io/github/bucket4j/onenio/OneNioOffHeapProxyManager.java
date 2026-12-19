@@ -29,6 +29,12 @@ import one.nio.mem.OffheapMap.WritableRecord;
 
 import java.util.concurrent.CompletableFuture;
 
+/**
+ * Stores serialized bucket state in a caller-owned {@link OffheapBlobMap}.
+ * Managers sharing the map synchronize updates through one-nio's write locks.
+ * Asynchronous operations run on the calling thread and report failures through
+ * the returned future.
+ */
 public final class OneNioOffHeapProxyManager extends AbstractProxyManager<byte[]> {
 
     private final OffheapBlobMap map;
@@ -74,7 +80,7 @@ public final class OneNioOffHeapProxyManager extends AbstractProxyManager<byte[]
     protected <T> CompletableFuture<CommandResult<T>> executeAsync(byte[] key, Request<T> request) {
         try {
             return CompletableFuture.completedFuture(execute(key, request));
-        } catch (RuntimeException failure) {
+        } catch (Throwable failure) {
             return CompletableFuture.failedFuture(failure);
         }
     }
@@ -84,7 +90,7 @@ public final class OneNioOffHeapProxyManager extends AbstractProxyManager<byte[]
         try {
             removeProxy(key);
             return CompletableFuture.completedFuture(null);
-        } catch (RuntimeException failure) {
+        } catch (Throwable failure) {
             return CompletableFuture.failedFuture(failure);
         }
     }

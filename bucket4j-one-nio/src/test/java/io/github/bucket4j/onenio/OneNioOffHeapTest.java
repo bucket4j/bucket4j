@@ -2,6 +2,7 @@ package io.github.bucket4j.onenio;
 
 import io.github.bucket4j.BucketConfiguration;
 import one.nio.mem.OffheapBlobMap;
+import one.nio.mem.OffheapMap.WritableRecord;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -111,6 +112,39 @@ class OneNioOffHeapTest {
             CompletableFuture<Void> removal = Bucket4jOneNio.builderFor(failingMap).build()
                 .asAsync().removeProxy(new byte[]{1});
             assertSame(failure, assertThrows(CompletionException.class, removal::join).getCause());
+        } finally {
+            failingMap.close();
+        }
+    }
+
+    @Test
+    void asyncOperationsPreserveErrorsAsFutureCauses() {
+        Error allocationFailure = new AssertionError("Simulated allocation failure");
+        Error removalFailure = new LinkageError("Simulated removal failure");
+        OffheapBlobMap failingMap = new OffheapBlobMap(65536) {
+            @Override
+            public WritableRecord<byte[], byte[]> lockRecordForWrite(byte[] key, boolean create) {
+                throw allocationFailure;
+            }
+
+            @Override
+            public boolean remove(byte[] key) {
+                throw removalFailure;
+            }
+        };
+        try {
+            OneNioOffHeapProxyManager manager = Bucket4jOneNio.builderFor(failingMap).build();
+            byte[] key = {1};
+            assertAll(
+                () -> {
+                    CompletableFuture<?> read = manager.asAsync().getProxyConfiguration(key);
+                    assertSame(allocationFailure, assertThrows(CompletionException.class, read::join).getCause());
+                },
+                () -> {
+                    CompletableFuture<Void> removal = manager.asAsync().removeProxy(key);
+                    assertSame(removalFailure, assertThrows(CompletionException.class, removal::join).getCause());
+                }
+            );
         } finally {
             failingMap.close();
         }
