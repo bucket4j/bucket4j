@@ -121,6 +121,24 @@ class DelayedCommandExecutorTest {
     }
 
     @Test
+    void shouldSyncTokensConsumedLocallyByBlockingConsumption() throws Exception {
+        // first request synchronizes local state with proxyManager
+        assertThat(optimizedBucket.getAvailableTokens()).isEqualTo(100);
+
+        // 5 tokens consumed via blocking API without waiting, request not propagated to proxyManager
+        assertThat(optimizedBucket.asBlocking().tryConsume(5, Duration.ofSeconds(1))).isTrue();
+        assertThat(optimizedBucket.getAvailableTokens()).isEqualTo(95);
+        assertThat(notOptimizedBucket.getAvailableTokens()).isEqualTo(100);
+
+        // explicit synchronization request
+        ((BucketProxy) optimizedBucket).getOptimizationController().syncImmediately();
+
+        // tokens consumed locally have been propagated to proxyManager
+        assertThat(optimizedBucket.getAvailableTokens()).isEqualTo(95);
+        assertThat(notOptimizedBucket.getAvailableTokens()).isEqualTo(95);
+    }
+
+    @Test
     void testSynchronizationByRequirement() throws Exception {
         // one token consumed without synchronization
         optimizedBucket.getAvailableTokens();

@@ -59,6 +59,18 @@ class SkipSyncOnZeroCommandExecutorTest {
     }
 
     @Test
+    void shouldPropagateBlockingConsumptionToStorage() throws Exception {
+        Bucket notOptimizedBucket = proxyManager.builder().build(1L, configuration);
+        // when: local state is synchronized with storage
+        assertThat(optimizedBucket.getAvailableTokens()).isEqualTo(100L);
+        // and: token is consumed via blocking API without waiting
+        assertThat(optimizedBucket.asBlocking().tryConsume(1, Duration.ofSeconds(1))).isTrue();
+        // then: consumption request should be propogated to storage
+        assertThat(listener.getSkipCount()).isEqualTo(0);
+        assertThat(notOptimizedBucket.getAvailableTokens()).isEqualTo(99L);
+    }
+
+    @Test
     void specialCommandsShouldLeadToImmediatelySynchronizationWithServer() throws Exception {
         // when: bucket becomes empty
         optimizedBucket.tryConsumeAsMuchAsPossible();

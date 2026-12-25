@@ -165,7 +165,7 @@ public class ReserveAndCalculateTimeToSleepCommand implements RemoteCommand<Long
 
     @Override
     public long getConsumedTokens(Long result) {
-        return result;
+        return result == Long.MAX_VALUE ? 0L : tokensToConsume;
     }
 
     @Override
