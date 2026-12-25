@@ -35,7 +35,7 @@
         <dependency>
             <groupId>ru.odnoklassniki</groupId>
             <artifactId>one-nio</artifactId>
-            <version>2.5.1</version>
+            <version>${one-nio.version}</version>
             <scope>provided</scope>
         </dependency>
     </dependencies>

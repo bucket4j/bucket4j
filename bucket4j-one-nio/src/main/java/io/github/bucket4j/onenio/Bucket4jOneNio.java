@@ -21,6 +21,7 @@ package io.github.bucket4j.onenio;
 
 import io.github.bucket4j.distributed.proxy.AbstractProxyManagerBuilder;
 import one.nio.mem.OffheapBlobMap;
+import one.nio.mem.SharedMemoryBlobMap;
 
 import java.util.Objects;
 
@@ -47,6 +48,32 @@ public final class Bucket4jOneNio {
         @Override
         public OneNioOffHeapProxyManager build() {
             return new OneNioOffHeapProxyManager(this, map);
+        }
+    }
+
+    /**
+     * The caller owns the map and must close it after all managers have stopped using it.
+     * Use the same maximum serialized state size for every manager and every reopen of the map.
+     */
+    public static MmfBuilder builderFor(SharedMemoryBlobMap map, int maxStateBytes) {
+        return new MmfBuilder(map, maxStateBytes);
+    }
+
+    public static final class MmfBuilder extends AbstractProxyManagerBuilder<Long, OneNioMmfProxyManager, MmfBuilder> {
+        private final SharedMemoryBlobMap map;
+        private final FixedSizeBucketStateCodec codec;
+
+        private MmfBuilder(SharedMemoryBlobMap map, int maxStateBytes) {
+            this.map = Objects.requireNonNull(map);
+            if (map.getCapacity() <= 0) {
+                throw new IllegalArgumentException("Map capacity must be positive");
+            }
+            this.codec = new FixedSizeBucketStateCodec(maxStateBytes);
+        }
+
+        @Override
+        public OneNioMmfProxyManager build() {
+            return new OneNioMmfProxyManager(this, map, codec);
         }
     }
 }
