@@ -1,6 +1,58 @@
 === Bucket4j {revnumber} release notes
 Release `{revnumber}`
 
+==== The breaking changes in release scope are following:
+* https://github.com/bucket4j/bucket4j/pull/654[#654 Make valkey-glide a provided dependency of bucket4j-glide]
++
+``bucket4j-glide`` no longer pulls the ``valkey-glide`` client transitively.
+Since 8.16.0, the published POM of ``bucket4j-glide`` depended on the ``linux-x86_64`` native jar of ``valkey-glide``, because the classifier was resolved on the release machine, so applications on other platforms failed with ``UnsatisfiedLinkError``.
+Now ``valkey-glide`` is a ``provided`` dependency of ``bucket4j-glide``, like the clients of the Lettuce, Jedis and Redisson extensions.
++
+After the upgrade to {revnumber}, add ``valkey-glide`` with the classifier of your platform to your project yourself.
+For Maven, the ``os-maven-plugin`` extension detects the classifier of the build machine:
++
+[source, xml]
+----
+<build>
+    <extensions>
+        <extension>
+            <groupId>kr.motd.maven</groupId>
+            <artifactId>os-maven-plugin</artifactId>
+            <version>1.7.1</version>
+        </extension>
+    </extensions>
+</build>
+
+<dependency>
+    <groupId>io.valkey</groupId>
+    <artifactId>valkey-glide</artifactId>
+    <classifier>${os.detected.classifier}</classifier>
+    <version>${valkey-glide.version}</version>
+</dependency>
+----
++
+For Gradle, the ``com.google.osdetector`` plugin provides the same classifier:
++
+[source, groovy]
+----
+plugins {
+    id 'com.google.osdetector' version '1.7.3'
+}
+
+dependencies {
+    implementation "io.valkey:valkey-glide:${valkeyGlideVersion}:${osdetector.classifier}"
+}
+----
++
+The classifier can also be set explicitly, for example ``osx-aarch_64`` or ``linux-x86_64``.
+See the xref:toc.adoc#bucket4j-glide[Valkey Glide integration] section of the reference for more details.
+
+==== The features in release scope are following:
+* https://github.com/bucket4j/bucket4j/pull/651[#651 Add one-nio off-heap storage backend for Bucket4j]
+* https://github.com/bucket4j/bucket4j/pull/655[#655 Add memory-mapped one-nio bucket storage]
+
 ==== The bugfixes in release scope are following:
-* https://github.com/bucket4j/bucket4j/pull/648[#648 Cancel scheduled tasks when scheduling futures are cancelled]
+* https://github.com/bucket4j/bucket4j/pull/650[#650 Fix the duration factory in the retry backoff example]
+* https://github.com/bucket4j/bucket4j/pull/653[#653 Keep refill progress when replacing configuration]
+* https://github.com/bucket4j/bucket4j/pull/656[#656 Count tokens reserved by blocking consumption in optimized proxies]
 
