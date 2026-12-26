@@ -206,7 +206,7 @@ public class BucketState64BitsInteger implements BucketState, ComparableByConten
 
             long roundingError = getRoundingError(previousBandwidthIndex);
             double roundingScale = (double) newBandwidth.refillPeriodNanos / (double) previousBandwidth.refillPeriodNanos;
-            long newRoundingError = (long) roundingScale * roundingError;
+            long newRoundingError = (long) (roundingScale * roundingError);
             if (newRoundingError >= newBandwidth.refillPeriodNanos) {
                 newRoundingError = newBandwidth.refillPeriodNanos - 1;
             }
@@ -281,7 +281,7 @@ public class BucketState64BitsInteger implements BucketState, ComparableByConten
         if (newSize < newBandwidth.capacity && newBandwidth.isGready() && previousBandwidth.isGready()) {
             long roundingError = getRoundingError(previousBandwidthIndex);
             double roundingScale = (double) newBandwidth.refillPeriodNanos / (double) previousBandwidth.refillPeriodNanos;
-            long newRoundingError = (long) roundingScale * roundingError;
+            long newRoundingError = (long) (roundingScale * roundingError);
             if (newRoundingError >= newBandwidth.refillPeriodNanos) {
                 newRoundingError = newBandwidth.refillPeriodNanos - 1;
             }
