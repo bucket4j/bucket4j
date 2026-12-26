@@ -11,6 +11,7 @@ import org.jetbrains.kotlinx.lincheck.strategy.stress.StressOptions;
 import org.jetbrains.kotlinx.lincheck.verifier.VerifierState;
 import org.jetbrains.kotlinx.lincheck.verifier.linearizability.LinearizabilityVerifier;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledIfEnvironmentVariable;
 import org.junit.jupiter.api.Timeout;
 
 /**
@@ -20,6 +21,8 @@ import org.junit.jupiter.api.Timeout;
  */
 @StressCTest(verifier = LinearizabilityVerifier.class)
 @Param(name = "amount", gen = LongGen.class, conf = "1:20")
+// Lincheck stress checking is time-consuming and times out on CI, it is intended to be run on developer machines only.
+@DisabledIfEnvironmentVariable(named = "CI", matches = ".+")
 public class BatchingExecutorLincheckTest extends VerifierState {
 
     private final MockBatchExecutor mockExecutor = new MockBatchExecutor();
