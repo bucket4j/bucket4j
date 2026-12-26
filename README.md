@@ -13,7 +13,7 @@ The Bucket4j is distributed through [Maven Central](http://search.maven.org/):
 <dependency>
   <groupId>com.bucket4j</groupId>
   <artifactId>bucket4j_jdk17-core</artifactId>
-  <version>8.23.0</version>
+  <version>8.24.0</version>
 </dependency>
 ```
 
@@ -160,7 +160,7 @@ Then reference the snapshot version (current `pom.xml` version with the `-SNAPSH
 <dependency>
   <groupId>com.bucket4j</groupId>
   <artifactId>bucket4j_jdk17-core</artifactId>
-  <version>8.24.0-SNAPSHOT</version>
+  <version>8.25.0-SNAPSHOT</version>
 </dependency>
 ```
 
