@@ -65,9 +65,25 @@ class SkipSyncOnZeroCommandExecutorTest {
         assertThat(optimizedBucket.getAvailableTokens()).isEqualTo(100L);
         // and: token is consumed via blocking API without waiting
         assertThat(optimizedBucket.asBlocking().tryConsume(1, Duration.ofSeconds(1))).isTrue();
-        // then: consumption request should be propogated to storage
+        // then: consumption request should be propagated to storage
         assertThat(listener.getSkipCount()).isEqualTo(0);
         assertThat(notOptimizedBucket.getAvailableTokens()).isEqualTo(99L);
+    }
+
+    @Test
+    void shouldServeRejectedBlockingConsumptionLocally() throws Exception {
+        Bucket notOptimizedBucket = proxyManager.builder().build(1L, configuration);
+        // when: bucket becomes empty
+        assertThat(optimizedBucket.tryConsumeAsMuchAsPossible()).isEqualTo(100L);
+        assertThat(notOptimizedBucket.getAvailableTokens()).isEqualTo(0L);
+        long skipCountBefore = listener.getSkipCount();
+
+        // and: 11 tokens can not be refilled within 100 millis (1 token per 10 millis), blocking consumption is rejected
+        assertThat(optimizedBucket.asBlocking().tryConsume(11, Duration.ofMillis(100))).isFalse();
+
+        // then: rejection is served from the local copy without synchronization with storage
+        assertThat(listener.getSkipCount()).isEqualTo(skipCountBefore + 1);
+        assertThat(notOptimizedBucket.getAvailableTokens()).isEqualTo(0L);
     }
 
     @Test
