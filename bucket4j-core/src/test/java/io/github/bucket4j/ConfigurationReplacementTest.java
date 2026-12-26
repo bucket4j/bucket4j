@@ -333,6 +333,80 @@ class ConfigurationReplacementTest {
 
     @ParameterizedTest
     @MethodSource("bucketTypes")
+    void shouldKeepRefillProgressWhenLengtheningRefillPeriodAndCopyingTokensAsIs(BucketTypeCase testCase) throws Exception {
+        for (boolean sync : new boolean[]{true, false}) {
+            TimeMeterMock clock = new TimeMeterMock(0);
+            BucketConfiguration configuration = BucketConfiguration.builder()
+                .addLimit(Bandwidth.classic(1, Refill.greedy(1, Duration.ofNanos(10))).withInitialTokens(0))
+                .build();
+            BucketConfiguration newConfiguration = BucketConfiguration.builder()
+                .addLimit(Bandwidth.classic(1, Refill.greedy(1, Duration.ofNanos(15))))
+                .build();
+            if (sync) {
+                Bucket bucket = testCase.bucketType().createBucket(configuration, clock);
+                assertThat(bucket.getAvailableTokens()).isEqualTo(0);
+
+                clock.addTime(9); // 0.9
+                bucket.replaceConfiguration(newConfiguration, TokensInheritanceStrategy.AS_IS);
+                assertThat(bucket.getAvailableTokens()).isEqualTo(0);
+                assertThat(bucket.asVerbose().getAvailableTokens().getState().getRoundingError(0)).isEqualTo(13); // 13/15 == 0.86(6)
+
+                clock.addTime(2); // 0.86(6) + 0.13(3)
+                assertThat(bucket.getAvailableTokens()).isEqualTo(1);
+            } else {
+                AsyncBucketProxy bucket = testCase.bucketType().createAsyncBucket(configuration, clock);
+                assertThat(bucket.getAvailableTokens().get()).isEqualTo(0);
+
+                clock.addTime(9); // 0.9
+                bucket.replaceConfiguration(newConfiguration, TokensInheritanceStrategy.AS_IS).get();
+                assertThat(bucket.getAvailableTokens().get()).isEqualTo(0);
+                assertThat(bucket.asVerbose().getAvailableTokens().get().getState().getRoundingError(0)).isEqualTo(13); // 13/15 == 0.86(6)
+
+                clock.addTime(2); // 0.86(6) + 0.13(3)
+                assertThat(bucket.getAvailableTokens().get()).isEqualTo(1);
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @MethodSource("bucketTypes")
+    void shouldKeepRefillProgressWhenLengtheningRefillPeriodAndIncreasingCapacityAdditive(BucketTypeCase testCase) throws Exception {
+        for (boolean sync : new boolean[]{true, false}) {
+            TimeMeterMock clock = new TimeMeterMock(0);
+            BucketConfiguration configuration = BucketConfiguration.builder()
+                .addLimit(Bandwidth.classic(1, Refill.greedy(1, Duration.ofNanos(10))).withInitialTokens(0))
+                .build();
+            BucketConfiguration newConfiguration = BucketConfiguration.builder()
+                .addLimit(Bandwidth.classic(3, Refill.greedy(1, Duration.ofNanos(15))))
+                .build();
+            if (sync) {
+                Bucket bucket = testCase.bucketType().createBucket(configuration, clock);
+                assertThat(bucket.getAvailableTokens()).isEqualTo(0);
+
+                clock.addTime(9); // 0.9
+                bucket.replaceConfiguration(newConfiguration, TokensInheritanceStrategy.ADDITIVE);
+                assertThat(bucket.getAvailableTokens()).isEqualTo(2); // 0 + (3 - 1)
+                assertThat(bucket.asVerbose().getAvailableTokens().getState().getRoundingError(0)).isEqualTo(13); // 13/15 == 0.86(6)
+
+                clock.addTime(2); // 2.86(6) + 0.13(3)
+                assertThat(bucket.getAvailableTokens()).isEqualTo(3);
+            } else {
+                AsyncBucketProxy bucket = testCase.bucketType().createAsyncBucket(configuration, clock);
+                assertThat(bucket.getAvailableTokens().get()).isEqualTo(0);
+
+                clock.addTime(9); // 0.9
+                bucket.replaceConfiguration(newConfiguration, TokensInheritanceStrategy.ADDITIVE).get();
+                assertThat(bucket.getAvailableTokens().get()).isEqualTo(2); // 0 + (3 - 1)
+                assertThat(bucket.asVerbose().getAvailableTokens().get().getState().getRoundingError(0)).isEqualTo(13); // 13/15 == 0.86(6)
+
+                clock.addTime(2); // 2.86(6) + 0.13(3)
+                assertThat(bucket.getAvailableTokens().get()).isEqualTo(3);
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @MethodSource("bucketTypes")
     void testReplaceConfigurationAdditiveFromGreedyRefillToGreedyRefillWhenCapacityIncreased(BucketTypeCase testCase) throws Exception {
         for (boolean sync : new boolean[]{true, false}) {
             for (boolean verbose : new boolean[]{true, false}) {
