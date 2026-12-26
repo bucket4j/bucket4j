@@ -162,6 +162,26 @@ class PredictiveCommandExecutorTest {
     }
 
     @Test
+    void shouldSyncTokensConsumedLocallyByBlockingConsumption() throws Exception {
+        // first requests synchronize local state with proxyManager and fill the sampling history
+        optimizedBucket.getAvailableTokens();
+        clock.addMillis(1);
+        optimizedBucket.getAvailableTokens();
+
+        // 5 tokens consumed via blocking API without waiting, request not propagated to proxyManager
+        assertThat(optimizedBucket.asBlocking().tryConsume(5, Duration.ofSeconds(1))).isTrue();
+        assertThat(optimizedBucket.getAvailableTokens()).isEqualTo(95L);
+        assertThat(notOptimizedBucket.getAvailableTokens()).isEqualTo(100L);
+
+        // explicit synchronization request
+        ((BucketProxy) optimizedBucket).getOptimizationController().syncImmediately();
+
+        // tokens consumed locally have been propagated to proxyManager
+        assertThat(optimizedBucket.getAvailableTokens()).isEqualTo(95L);
+        assertThat(notOptimizedBucket.getAvailableTokens()).isEqualTo(95L);
+    }
+
+    @Test
     void testSynchronizationByRequirement() throws Exception {
         // when: one token consumed without synchronization
         optimizedBucket.getAvailableTokens();

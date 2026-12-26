@@ -121,6 +121,67 @@ class DelayedCommandExecutorTest {
     }
 
     @Test
+    void shouldSyncTokensConsumedLocallyByBlockingConsumption() throws Exception {
+        // first request synchronizes local state with proxyManager
+        assertThat(optimizedBucket.getAvailableTokens()).isEqualTo(100);
+
+        // 5 tokens consumed via blocking API without waiting, request not propagated to proxyManager
+        assertThat(optimizedBucket.asBlocking().tryConsume(5, Duration.ofSeconds(1))).isTrue();
+        assertThat(optimizedBucket.getAvailableTokens()).isEqualTo(95);
+        assertThat(notOptimizedBucket.getAvailableTokens()).isEqualTo(100);
+
+        // explicit synchronization request
+        ((BucketProxy) optimizedBucket).getOptimizationController().syncImmediately();
+
+        // tokens consumed locally have been propagated to proxyManager
+        assertThat(optimizedBucket.getAvailableTokens()).isEqualTo(95);
+        assertThat(notOptimizedBucket.getAvailableTokens()).isEqualTo(95);
+    }
+
+    @Test
+    void shouldServeRejectedBlockingConsumptionLocally() throws Exception {
+        // first request synchronizes local state with proxyManager
+        assertThat(optimizedBucket.getAvailableTokens()).isEqualTo(100);
+
+        // when: bucket becomes empty
+        assertThat(optimizedBucket.tryConsume(100)).isTrue();
+        assertThat(notOptimizedBucket.getAvailableTokens()).isEqualTo(0);
+        long skipCountBefore = listener.getSkipCount();
+
+        // and: 11 tokens can not be refilled within 100 millis (1 token per 10 millis), blocking consumption is rejected
+        assertThat(optimizedBucket.asBlocking().tryConsume(11, Duration.ofMillis(100))).isFalse();
+
+        // then: rejection is served from the local copy without synchronization with proxyManager
+        assertThat(listener.getSkipCount()).isEqualTo(skipCountBefore + 1);
+        assertThat(optimizedBucket.getAvailableTokens()).isEqualTo(0);
+        assertThat(notOptimizedBucket.getAvailableTokens()).isEqualTo(0);
+    }
+
+    @Test
+    void shouldSyncTokensConsumedLocallyByBlockingConsumptionThatRequiredWait() throws Exception {
+        // first request synchronizes local state with proxyManager
+        assertThat(optimizedBucket.getAvailableTokens()).isEqualTo(100);
+
+        // when: bucket becomes empty
+        assertThat(optimizedBucket.tryConsume(100)).isTrue();
+        assertThat(notOptimizedBucket.getAvailableTokens()).isEqualTo(0);
+
+        // and: 10 tokens are not available instantly, blocking consumption waits 100 millis (1 token per 10 millis)
+        assertThat(optimizedBucket.asBlocking().tryConsume(10, Duration.ofMillis(100))).isTrue();
+
+        // then: consumption became visible in the local copy as deficit, storage is not updated yet
+        assertThat(optimizedBucket.getAvailableTokens()).isEqualTo(-10);
+        assertThat(notOptimizedBucket.getAvailableTokens()).isEqualTo(0);
+
+        // explicit synchronization request
+        ((BucketProxy) optimizedBucket).getOptimizationController().syncImmediately();
+
+        // exactly 10 consumed tokens have been propagated to proxyManager
+        assertThat(optimizedBucket.getAvailableTokens()).isEqualTo(-10);
+        assertThat(notOptimizedBucket.getAvailableTokens()).isEqualTo(-10);
+    }
+
+    @Test
     void testSynchronizationByRequirement() throws Exception {
         // one token consumed without synchronization
         optimizedBucket.getAvailableTokens();
