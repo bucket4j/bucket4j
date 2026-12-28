@@ -2,6 +2,7 @@ package io.github.bucket4j;
 
 import io.github.bucket4j.util.ComparableByContent;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -59,6 +60,16 @@ class BandwidthBuilderTest {
     @MethodSource("bandwidthCases")
     void testBandwidthBuilder(BandwidthCase testCase) throws Exception {
         assertThat(ComparableByContent.equals(testCase.oldStyle(), testCase.newStyle())).isTrue();
+    }
+
+    @Test
+    void withInitialTokensPreservesId() {
+        Bandwidth bandwidth = Bandwidth.simple(10, Duration.ofHours(1))
+            .withId("x.y.z")
+            .withInitialTokens(5);
+
+        assertThat(bandwidth.getId()).isEqualTo("x.y.z");
+        assertThat(bandwidth.getInitialTokens()).isEqualTo(5);
     }
 
 }

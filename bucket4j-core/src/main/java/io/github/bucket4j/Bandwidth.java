@@ -116,7 +116,7 @@ public class Bandwidth implements ComparableByContent<Bandwidth> {
             throw BucketExceptions.intervallyAlignedRefillWithAdaptiveInitialTokensIncompatipleWithManualSpecifiedInitialTokens();
         }
         return new Bandwidth(capacity, refillPeriodNanos, refillTokens, initialTokens, refillIntervally,
-                timeOfFirstRefillMillis, useAdaptiveInitialTokens, UNDEFINED_ID);
+                timeOfFirstRefillMillis, useAdaptiveInitialTokens, id);
     }
 
     /**
