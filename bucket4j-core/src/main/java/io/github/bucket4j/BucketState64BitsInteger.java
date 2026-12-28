@@ -82,7 +82,8 @@ public class BucketState64BitsInteger implements BucketState, ComparableByConten
             int formatNumber = readIntValue(snapshot, "version");
             Versions.check(formatNumber, v_7_0_0, v_7_0_0);
 
-            long[] stateDate = readLongArray(snapshot, "stateData");
+            // copy the array, because the state is mutable and must not be shared with the snapshot
+            long[] stateDate = readLongArray(snapshot, "stateData").clone();
             Map<String, Object> configurationSnapshot = (Map<String, Object>) snapshot.get("configuration");
             BucketConfiguration configuration = BucketConfiguration.SERIALIZATION_HANDLE.fromJsonCompatibleSnapshot(configurationSnapshot);
             BucketState64BitsInteger state = new BucketState64BitsInteger(stateDate);
@@ -94,7 +95,7 @@ public class BucketState64BitsInteger implements BucketState, ComparableByConten
         public Map<String, Object> toJsonCompatibleSnapshot(BucketState64BitsInteger state, Version backwardCompatibilityVersion, Scope scope) throws IOException {
             Map<String, Object> result = new HashMap<>();
             result.put("version", v_7_0_0.getNumber());
-            result.put("stateData", state.stateData);
+            result.put("stateData", state.stateData.clone());
             result.put("configuration", BucketConfiguration.SERIALIZATION_HANDLE.toJsonCompatibleSnapshot(state.configuration, backwardCompatibilityVersion, scope));
             return result;
         }
