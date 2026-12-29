@@ -58,6 +58,9 @@ public interface ExecutionStrategy {
             public <T> T execute(Supplier<T> supplier) {
                 try {
                     return CompletableFuture.supplyAsync(supplier, executor).get();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw BucketExceptions.executionException(e);
                 } catch (Throwable e) {
                     throw BucketExceptions.executionException(e);
                 }
@@ -101,6 +104,9 @@ public interface ExecutionStrategy {
                 try {
                     return CompletableFuture.supplyAsync(supplier, executor)
                             .get(timeoutNanos, TimeUnit.NANOSECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw BucketExceptions.executionException(e);
                 } catch (Throwable e) {
                     throw BucketExceptions.executionException(e);
                 }
