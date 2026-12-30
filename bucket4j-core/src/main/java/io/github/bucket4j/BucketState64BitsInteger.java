@@ -557,11 +557,12 @@ public class BucketState64BitsInteger implements BucketState, ComparableByConten
         if (divided == Long.MAX_VALUE) {
             // math overflow happen.
             // there is no sense to stay in integer arithmetic when having deal with so big numbers
-            return (long)((double) deficit / (double)refillPeriodTokens * (double)refillPeriodNanos);
+            return (long) Math.ceil((double) deficit / refillPeriodTokens * refillPeriodNanos);
         } else {
             long correctionForPartiallyRefilledToken = getRoundingError(bandwidthIndex);
             divided -= correctionForPartiallyRefilledToken;
-            return divided / refillPeriodTokens;
+            // Round a positive deficit up without overflowing the numerator.
+            return 1 + (divided - 1) / refillPeriodTokens;
         }
     }
 
