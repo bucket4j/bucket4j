@@ -41,11 +41,11 @@ public class FixedTtlExpirationAfterWriteStrategy implements ExpirationAfterWrit
     private final long ttlMillis;
 
     public FixedTtlExpirationAfterWriteStrategy(Duration ttl) {
-        long ttlMillis = ttl.toMillis();
-        if (ttlMillis <= 0) {
+        if (ttl.isNegative() || ttl.isZero()) {
             throw new IllegalArgumentException("ttl should be positive");
         }
-        this.ttlMillis = ttlMillis;
+        // Round up: truncating a sub-millisecond TTL to 0 would expire the bucket immediately.
+        this.ttlMillis = ttl.toMillis() + (ttl.getNano() % 1_000_000 == 0 ? 0 : 1);
     }
 
     @Override

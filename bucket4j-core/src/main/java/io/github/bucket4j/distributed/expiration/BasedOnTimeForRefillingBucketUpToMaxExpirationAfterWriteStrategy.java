@@ -41,10 +41,12 @@ public class BasedOnTimeForRefillingBucketUpToMaxExpirationAfterWriteStrategy im
     private final long keepAfterRefillDurationMillis;
 
     public BasedOnTimeForRefillingBucketUpToMaxExpirationAfterWriteStrategy(Duration keepAfterRefillDuration) {
-        keepAfterRefillDurationMillis = keepAfterRefillDuration.toMillis();
-        if (keepAfterRefillDurationMillis < 0) {
+        if (keepAfterRefillDuration.isNegative()) {
             throw new IllegalArgumentException("keepAfterRefillDurationMillis should be positive");
         }
+        // Round up so a sub-millisecond duration is not truncated away.
+        keepAfterRefillDurationMillis = keepAfterRefillDuration.toMillis()
+                + (keepAfterRefillDuration.getNano() % 1_000_000 == 0 ? 0 : 1);
     }
 
     @Override

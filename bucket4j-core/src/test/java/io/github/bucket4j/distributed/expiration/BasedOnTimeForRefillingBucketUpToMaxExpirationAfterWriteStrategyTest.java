@@ -15,6 +15,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.time.Duration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class BasedOnTimeForRefillingBucketUpToMaxExpirationAfterWriteStrategyTest {
 
@@ -67,6 +68,28 @@ class BasedOnTimeForRefillingBucketUpToMaxExpirationAfterWriteStrategyTest {
         ExpirationAfterWriteStrategy strategy = ExpirationAfterWriteStrategy.basedOnTimeForRefillingBucketUpToMax(Duration.ofSeconds(5));
 
         assertEquals(5_002, strategy.calculateTimeToLiveMillis(state, 0));
+    }
+
+    @Test
+    void roundsSubMillisecondKeepAfterRefillDurationUp() {
+        RemoteBucketState state = newState(false, 1_000_000);
+
+        assertEquals(1, ExpirationAfterWriteStrategy
+                .basedOnTimeForRefillingBucketUpToMax(Duration.ofNanos(500_000))
+                .calculateTimeToLiveMillis(state, 0));
+        assertThrows(IllegalArgumentException.class, () -> ExpirationAfterWriteStrategy
+                .basedOnTimeForRefillingBucketUpToMax(Duration.ofNanos(-1)));
+    }
+
+    @Test
+    void roundsSubMillisecondFixedTtlUp() {
+        RemoteBucketState state = newState(false, 1_000_000);
+        assertEquals(1, ExpirationAfterWriteStrategy.fixedTimeToLive(Duration.ofNanos(500_000))
+                .calculateTimeToLiveMillis(state, 0));
+        assertEquals(2, ExpirationAfterWriteStrategy.fixedTimeToLive(Duration.ofNanos(1_500_000))
+                .calculateTimeToLiveMillis(state, 0));
+        assertThrows(IllegalArgumentException.class,
+                () -> ExpirationAfterWriteStrategy.fixedTimeToLive(Duration.ZERO));
     }
 
     @Test
