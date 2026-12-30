@@ -228,8 +228,8 @@ public class BucketState64BitsInteger implements BucketState, ComparableByConten
 
         long roundingError = getRoundingError(previousBandwidthIndex);
         double realRoundedError = (double) roundingError / (double) previousBandwidth.refillPeriodNanos;
-        double scale = (double) newBandwidth.capacity / (double) previousBandwidth.capacity;
-        double realNewSize = ((double) currentSize + realRoundedError) * scale;
+        // Multiply first to avoid rounding the capacity ratio down and losing a whole token.
+        double realNewSize = ((double) currentSize + realRoundedError) * newBandwidth.capacity / previousBandwidth.capacity;
         long newSize = (long) realNewSize;
 
         if (newSize >= newBandwidth.capacity) {

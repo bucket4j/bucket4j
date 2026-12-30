@@ -574,6 +574,51 @@ class ConfigurationReplacementTest {
 
     @ParameterizedTest
     @MethodSource("bucketTypes")
+    void shouldKeepExactProportionWithIntervalRefill(BucketTypeCase testCase) throws Exception {
+        assertProportionalReplacement(testCase,
+            Bandwidth.builder().capacity(100).refillIntervally(100, Duration.ofMinutes(1)).build(),
+            Bandwidth.builder().capacity(58).refillIntervally(58, Duration.ofMinutes(1)).build(), 29);
+    }
+
+    @ParameterizedTest
+    @MethodSource("bucketTypes")
+    void shouldKeepExactProportionWithGreedyRefill(BucketTypeCase testCase) throws Exception {
+        assertProportionalReplacement(testCase,
+            Bandwidth.builder().capacity(100).refillGreedy(100, Duration.ofMinutes(1)).build(),
+            Bandwidth.builder().capacity(58).refillGreedy(58, Duration.ofMinutes(1)).build(), 29);
+    }
+
+    @ParameterizedTest
+    @MethodSource("bucketTypes")
+    void shouldRoundDownFractionalTokensWithIntervalRefill(BucketTypeCase testCase) throws Exception {
+        assertProportionalReplacement(testCase,
+            Bandwidth.builder().capacity(100).refillIntervally(100, Duration.ofMinutes(1)).build(),
+            Bandwidth.builder().capacity(33).refillIntervally(33, Duration.ofMinutes(1)).build(), 16);
+    }
+
+    private void assertProportionalReplacement(BucketTypeCase testCase, Bandwidth original, Bandwidth replacement, long expectedTokens) throws Exception {
+        BucketConfiguration configuration = BucketConfiguration.builder().addLimit(original).build();
+        BucketConfiguration newConfiguration = BucketConfiguration.builder().addLimit(replacement).build();
+        for (boolean sync : new boolean[]{true, false}) {
+            TimeMeterMock clock = new TimeMeterMock(0);
+            if (sync) {
+                Bucket bucket = testCase.bucketType().createBucket(configuration, clock);
+                assertThat(bucket.tryConsume(50)).isTrue();
+                bucket.replaceConfiguration(newConfiguration, TokensInheritanceStrategy.PROPORTIONALLY);
+                assertThat(bucket.getAvailableTokens()).isEqualTo(expectedTokens);
+                assertThat(bucket.tryConsume(expectedTokens)).isTrue();
+            } else {
+                AsyncBucketProxy bucket = testCase.bucketType().createAsyncBucket(configuration, clock);
+                assertThat(bucket.tryConsume(50).get()).isTrue();
+                bucket.replaceConfiguration(newConfiguration, TokensInheritanceStrategy.PROPORTIONALLY).get();
+                assertThat(bucket.getAvailableTokens().get()).isEqualTo(expectedTokens);
+                assertThat(bucket.tryConsume(expectedTokens).get()).isTrue();
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @MethodSource("bucketTypes")
     void testReplaceConfigurationProportionallyFromGreedyRefillToGreedyRefill(BucketTypeCase testCase) throws Exception {
         for (boolean sync : new boolean[]{true, false}) {
             for (boolean verbose : new boolean[]{true, false}) {
