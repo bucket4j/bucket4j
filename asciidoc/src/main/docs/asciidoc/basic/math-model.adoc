@@ -116,8 +116,11 @@ Greedy: the answer is the time needed to earn `d` tokens, minus the credit alrea
 
 [source]
 ----
-delay = (d * periodNanos - roundingError) / refillTokens
+delay = ceil((d * periodNanos - roundingError) / refillTokens)
 ----
+
+Round up to the first whole nanosecond at which all requested tokens are available.
+For example, at three tokens per second an empty bucket needs 333,333,334 nanoseconds to earn one token.
 
 Interval: nothing can be consumed before the next tick, so the answer is the time to the next refill plus the number of additional periods needed to cover the remaining deficit:
 

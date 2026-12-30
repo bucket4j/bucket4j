@@ -4,12 +4,14 @@ import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
 import io.github.bucket4j.BucketConfiguration;
 import io.github.bucket4j.BucketState;
+import io.github.bucket4j.ConsumptionProbe;
 import io.github.bucket4j.MathType;
 import io.github.bucket4j.Refill;
 import io.github.bucket4j.TimeMeter;
 import io.github.bucket4j.local.LocalBucket;
 import io.github.bucket4j.mock.TimeMeterMock;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -187,6 +189,12 @@ class BucketStateTest {
                     .withCustomTimePrecision(new TimeMeterMock(0))
                     .addLimit(Bandwidth.simple(5, Duration.ofNanos(10)).withInitialTokens(5))
                     .addLimit(Bandwidth.simple(10, Duration.ofNanos(100)).withInitialTokens(3))
+                    .build()),
+            // The intermediate product of the deficit and the period exceeds Long.MAX_VALUE.
+            new DelayAfterWillBePossibleToConsumeCase("#9", 1_000_000_000L, 3_333_333_334L,
+                Bucket.builder()
+                    .withCustomTimePrecision(new TimeMeterMock(0))
+                    .addLimit(limit -> limit.capacity(3_000_000_000L).refillGreedy(3_000_000_000L, Duration.ofSeconds(10)).initialTokens(0))
                     .build())
         );
     }
@@ -290,6 +298,26 @@ class BucketStateTest {
 
         long actualTime = state.calculateDelayNanosAfterWillBePossibleToConsume(testCase.toConsume(), timeMeter.currentTimeNanos(), false);
         assertThat(actualTime).isEqualTo(testCase.requiredTime());
+    }
+
+    @Test
+    void greedyDelayShouldReachTheFirstNanosecondWithEnoughTokens() {
+        TimeMeterMock meter = new TimeMeterMock();
+        Bucket bucket = Bucket.builder()
+            .addLimit(limit -> limit.capacity(1).refillGreedy(3, Duration.ofSeconds(1)).initialTokens(0))
+            .withCustomTimePrecision(meter)
+            .build();
+
+        ConsumptionProbe probe = bucket.tryConsumeAndReturnRemaining(1);
+        assertThat(probe.isConsumed()).isFalse();
+        assertThat(probe.getNanosToWaitForRefill()).isEqualTo(333_333_334L);
+        assertThat(probe.getNanosToWaitForReset()).isEqualTo(333_333_334L);
+
+        meter.addTime(probe.getNanosToWaitForRefill() - 1);
+        assertThat(bucket.tryConsume(1)).isFalse();
+        assertThat(bucket.estimateAbilityToConsume(1).getNanosToWaitForRefill()).isEqualTo(1);
+        meter.addTime(1);
+        assertThat(bucket.tryConsume(1)).isTrue();
     }
 
     @ParameterizedTest
