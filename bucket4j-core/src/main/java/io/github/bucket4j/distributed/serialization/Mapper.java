@@ -22,7 +22,6 @@ package io.github.bucket4j.distributed.serialization;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
-// TODO write tests
 public interface Mapper<T> {
 
     byte[] toBytes(T value);
